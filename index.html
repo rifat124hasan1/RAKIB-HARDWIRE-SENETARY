@@ -734,12 +734,19 @@ function addParty(){const n=(prompt('নাম')||'').trim();if(!n)return;const 
 function addBal(id){const x=D[kt].find(y=>y.id==id),a=+prompt(x.name+' — কত টাকা বাকি যোগ করবেন?')||0;if(!(a>0))return;x.bal+=a;save();go('khata');toast('বাকি যোগ হয়েছে: '+tk(a))}
 function cEnt(c){const L=[];
  D.bl.filter(b=>b.cid==c.id).forEach(b=>L.push({t:b.t,k:'bill',items:b.items.map(i=>i.n+' '+nf(i.q)+' '+i.u).join(', '),amt:b.due,sub:'বিল #'+b.no+' • মোট '+tk(b.tot-(b.rv||0))+', জমা '+tk(b.paid)}));
- D.tx.filter(x=>x.cid==c.id&&(x.k=='bk'||x.k=='rc')).forEach(x=>L.push({t:x.t,k:x.k,items:x.items||'',amt:x.amt,img:x.img}));
+ D.tx.filter(x=>x.cid==c.id&&(x.k=='bk'||x.k=='rc')).forEach(x=>L.push({t:x.t,k:x.k,items:x.items||'',amt:x.amt,img:x.img,tid:x.id}));
  return L.sort((a,b)=>b.t-a.t)}
 function lastBk(c){const e=cEnt(c).find(e=>e.k!='rc'&&e.items);return e?`<small class="m" style="display:block">📦 ${esc(e.items)}</small>`:''}
 function viewImg(s){dlg(`<img src="${s}" style="width:100%;border-radius:8px"><button class="s" onclick="cl()">বন্ধ</button>`)}
 function cdet(id){const c=D.cu.find(x=>x.id==id);if(!c)return;
-dlg(`<h3>${esc(c.name)}</h3><small class="m">${esc(c.phone||'')}</small>${c.notes?`<p>📝 ${esc(c.notes)}</p>`:''}${c.dueDate?`<p>📅 বাকি দেওয়ার তারিখ: ${esc(c.dueDate)}</p>`:''}<div class="row"><b class="${c.bal>0?'neg':''}">মোট বাকি: ${tk(c.bal)}</b></div>${cEnt(c).map(e=>`<div class="tr"><div style="flex:1"><b>${e.k=='rc'?'টাকা জমা':'বাকি'} • ${dt(e.t)}</b>${e.items?`<small>📦 ${esc(e.items)}</small>`:''}${e.sub?`<small>${e.sub}</small>`:''}</div>${e.img?`<img class="th" src="${e.img}" onclick="viewImg(this.src)">`:''}<span class="${e.k=='rc'?'pos':'neg'}">${e.k=='rc'?'-':''}${tk(e.amt)}</span></div>`).join('')||'<p class="m">কোনো বাকির লেনদেন নেই</p>'}<button class="s" onclick="editCustomerNote('${id}')">📝 নোট / তারিখ বদলান</button><button class="b" onclick="bakiForm('${id}')">＋ বাকি দিন (মালামাল/ছবি সহ)</button><button class="s" onclick="cl()">বন্ধ</button>`)}
+dlg(`<h3>${esc(c.name)}</h3><small class="m">${esc(c.phone||'')}</small>${c.notes?`<p>📝 ${esc(c.notes)}</p>`:''}${c.dueDate?`<p>📅 বাকি দেওয়ার তারিখ: ${esc(c.dueDate)}</p>`:''}<div class="row"><b class="${c.bal>0?'neg':''}">মোট বাকি: ${tk(c.bal)}</b></div>${cEnt(c).map(e=>`<div class="tr"><div style="flex:1"><b>${e.k=='rc'?'টাকা জমা':'বাকি'} • ${dt(e.t)}</b>${e.items?`<small>📦 ${esc(e.items)}</small>`:''}${e.sub?`<small>${e.sub}</small>`:''}</div>${e.img?`<img class="th" src="${e.img}" onclick="viewImg(this.src)">`:''}<span class="${e.k=='rc'?'pos':'neg'}">${e.k=='rc'?'-':''}${tk(e.amt)}</span>${e.tid?`<button class="s" style="margin-left:6px" onclick="delEnt('${id}','${e.tid}')">🗑</button>`:''}</div>`).join('')||'<p class="m">কোনো বাকির লেনদেন নেই</p>'}<button class="s" onclick="editCustomerNote('${id}')">📝 নোট / তারিখ বদলান</button><button class="b" onclick="bakiForm('${id}')">＋ বাকি দিন (মালামাল/ছবি সহ)</button><button class="s" onclick="cl()">বন্ধ</button>`)}
+function delEnt(cid,tid){const c=D.cu.find(x=>x.id==cid),x=D.tx.find(y=>y.id==tid);if(!c||!x)return;
+const isRc=x.k=='rc';
+if(!confirm((isRc?'এই জমা (টাকা নেওয়া)':'এই বাকির হিসাব')+' মুছে ফেলবেন?\n\n'+c.name+(x.items?' — '+x.items:'')+'\nটাকা: '+tk(x.amt)+'\n\n'+(isRc?'মুছলে বাকি '+tk(x.amt)+' বেড়ে যাবে।':'মুছলে বাকি '+tk(x.amt)+' কমে যাবে।')))return;
+markUndo('খাতার হিসাব মোছা');
+c.bal=isRc?c.bal+x.amt:c.bal-x.amt;
+D.tx=D.tx.filter(y=>y.id!=tid);
+save();go('khata');cdet(cid);toast('হিসাব মুছে ফেলা হয়েছে (হোমে Undo আছে)')}
 function editCustomerNote(id){const c=D.cu.find(x=>x.id==id);if(!c)return;const n=prompt('কাস্টমার নোট',c.notes||'');if(n===null)return;const d=prompt('বাকি পরিশোধের তারিখ YYYY-MM-DD (ফাঁকা = নেই)',c.dueDate||'');if(d===null)return;c.notes=n;c.dueDate=d;save();cdet(id)}
 function bakiForm(id){const c=D.cu.find(x=>x.id==id);
 dlg(`<h3>${esc(c.name)} — বাকি</h3><form onsubmit="return saveBaki(event,'${id}')"><label>কী মালামাল দিলেন</label><input id="bi" placeholder="যেমন: সিমেন্ট ২ বস্তা, রড ১০ কেজি" required><label>বাকির টাকা</label><input id="ba" type="number" step="any" required><label>ছবি (ঐচ্ছিক — ক্যামেরা বা গ্যালারি)</label><input type="file" id="bim" accept="image/*"><button class="b">সংরক্ষণ করুন</button><button type="button" class="s" onclick="cdet('${id}')">বাতিল</button></form>`)}
